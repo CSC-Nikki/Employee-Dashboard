@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(4px);
+        }
+        .modal-content {
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .category-badge {
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .new-hires { background-color: #fee2e2; color: #b91c1c; }
+        .settling-in { background-color: #ffedd5; color: #c2410c; }
+        .adapting { background-color: #fef9c3; color: #a16207; }
+        .established { background-color: #dcfce7; color: #166534; }
+        .regular { background-color: #dbeafe; color: #1e40af; }
+        [v-cloak] { display: none; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <div id="app" class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
+        <!-- Header -->
+        <header class="mb-8">
+            <div class="flex flex-col md:flex-row justify-between md:items-center">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-900">Employee Status Dashboard</h1>
+                    <p id="currentTime" class="text-sm text-gray-500 mt-1"></p>
+                </div>
+                <div class="mt-4 md:mt-0">
+                    <button id="addEmployeeBtn" class="bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg shadow-sm hover:bg-blue-700 transition-colors">
+                        + Add Employee
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
+                <h3 class="text-sm font-medium text-gray-500">Total Employees</h3>
+                <p id="totalEmployees" class="text-2xl font-bold text-gray-900 mt-1">0</p>
+            </div>
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
+                <h3 class="text-sm font-medium text-gray-500">Probationary</h3>
+                <p id="probationaryEmployees" class="text-2xl font-bold text-gray-900 mt-1">0</p>
+            </div>
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
+                <h3 class="text-sm font-medium text-gray-500">Regular</h3>
+                <p id="regularEmployees" class="text-2xl font-bold text-gray-900 mt-1">0</p>
+            </div>
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
+                <h3 class="text-sm font-medium text-gray-500">Pending Actions</h3>
+                <p id="pendingActions" class="text-2xl font-bold text-red-600 mt-1">0</p>
+            </div>
+        </div>
+
+        <!-- Main Dashboard Content -->
+        <main id="dashboardContent" class="space-y-8">
+            <!-- Sections for each category will be dynamically inserted here -->
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <!-- Add Employee Modal -->
+    <div id="addEmployeeModal" class="modal-backdrop hidden">
+        <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md modal-content">
+            <h2 class="text-xl font-bold mb-4">Add New Employee</h2>
+            <form id="addEmployeeForm">
+                <div class="space-y-4">
+                    <div>
+                        <label for="name" class="block text-sm font-medium text-gray-700">Full Name</label>
+                        <input type="text" id="name" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label for="position" class="block text-sm font-medium text-gray-700">Position</label>
+                        <input type="text" id="position" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label for="hireDate" class="block text-sm font-medium text-gray-700">Hire Date</label>
+                        <input type="date" id="hireDate" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label for="manager" class="block text-sm font-medium text-gray-700">Hiring Manager</label>
+                        <input type="text" id="manager" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                </div>
+                <div class="mt-6 flex justify-end space-x-3">
+                    <button type="button" id="cancelAddEmployee" class="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50">Cancel</button>
+                    <button type="submit" class="bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg shadow-sm hover:bg-blue-700">Save Employee</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Feedback Modal -->
+    <div id="feedbackModal" class="modal-backdrop hidden">
+         <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-lg modal-content">
+            <h2 class="text-xl font-bold mb-2">Provide Feedback</h2>
+            <p class="text-sm text-gray-600 mb-4">Enter your notes from your check-in. The system will enhance them into a professional email template.</p>
+            <form id="feedbackForm">
+                 <input type="hidden" id="feedbackEmployeeId">
+                 <input type="hidden" id="feedbackType">
+                 <div>
+                    <label for="feedbackNotes" class="block text-sm font-medium text-gray-700">Your Feedback Notes</label>
+                    <textarea id="feedbackNotes" rows="6" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500" placeholder="e.g., Team is helpful. Milla gives clear instructions. No challenges. Feels welcome."></textarea>
+                 </div>
+                 <div class="mt-6 flex justify-end space-x-3">
+                    <button type="button" id="cancelFeedback" class="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50">Cancel</button>
+                    <button type="submit" class="bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg shadow-sm hover:bg-blue-700">Generate Email</button>
+                 </div>
+            </form>
+         </div>
+    </div>
+
+    <!-- Email Modal -->
+    <div id="emailModal" class="modal-backdrop hidden">
+        <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-2xl modal-content">
+            <h2 id="emailModalTitle" class="text-xl font-bold mb-4">Generated Email</h2>
+            <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                <p class="font-semibold text-gray-800">Subject: <span id="emailSubject"></span></p>
+                <hr class="my-3">
+                <div id="emailBody" class="text-gray-700 whitespace-pre-wrap text-sm"></div>
+            </div>
+            <div class="mt-6 flex justify-end space-x-3">
+                <button type="button" id="cancelEmail" class="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50">Close</button>
+                <button id="copyEmailBtn" class="bg-gray-600 text-white font-semibold py-2 px-4 rounded-lg shadow-sm hover:bg-gray-700">Copy to Clipboard</button>
+                <a id="sendEmailLink" href="#" class="bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg shadow-sm hover:bg-blue-700 inline-block">📧 Send via Email Client</a>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+
+        // --- DATA ---
+        // You can replace this with your own data. Ensure the date format is YYYY-MM-DD.
+        const initialEmployeeData = [
+            {"name": "Gringo Parel", "position": "Associate Support Engineer", "hireDate": "2025-02-13", "manager": "Fresha Patel"},
+            {"name": "Erra Mombille", "position": "Billing Analyst", "hireDate": "2025-02-20", "manager": "Luciana Pires"},
+            {"name": "Bernardo Acuna Jr.", "position": "Associate Support Engineer", "hireDate": "2025-04-03", "manager": "Fresha Patel"},
+            {"name": "Maribeth Caparas", "position": "Accounts Payable Representative", "hireDate": "2025-04-10", "manager": "Natalia Grosu"},
+            {"name": "Crisel Isip", "position": "Emerging Business Representative", "hireDate": "2025-05-01", "manager": "Ashlea Quinn"},
+            {"name": "Janssen De Castro", "position": "Associate Support Engineer", "hireDate": "2025-06-05", "manager": "Fresha Patel"},
+            {"name": "Gunald Panares", "position": "Sales Process Specialist", "hireDate": "2025-06-26", "manager": "Brett Ford"},
+            {"name": "Norman Cabrera", "position": "Digital Marketing Specialist", "hireDate": "2025-07-03", "manager": "Angela Cope"},
+            {"name": "Lei Ann Umblas", "position": "Customer Operations Associate", "hireDate": "2025-07-31", "manager": "Adam Gillespie"},
+            {"name": "Lourd Sydmont Roque", "position": "Microsoft Sales Administrator", "hireDate": "2025-08-07", "manager": "Sammie Tracy"},
+            {"name": "Ezell Matawaran", "position": "Master Data Associate, Operations", "hireDate": "2025-08-20", "manager": "Josh Bugden"},
+            {"name": "Christian Fernandez", "position": "Microsoft Licensing Operations Specialist", "hireDate": "2025-08-28", "manager": "Marielle Alvarez"},
+            {"name": "Ada Amilhamja", "position": "Customer Support Advocate", "hireDate": "2025-09-04", "manager": "Madison Northey"},
+            {"name": "Regina Enano", "position": "HRIS Specialist", "hireDate": "2025-09-11", "manager": "Erik Jensen"},
+            {"name": "Hermivee Mondalla", "position": "Data Specialist", "hireDate": "2025-09-18", "manager": "Milla Mccagherty"},
+            {"name": "John Doe", "position": "Software Engineer", "hireDate": "2025-09-22", "manager": "Jane Smith"},
+            {"name": "Alice Johnson", "position": "Product Manager", "hireDate": "2025-09-01", "manager": "Bob Williams"},
+        ];
+
+        let employees = [];
+
+        // --- STATE MANAGEMENT ---
+        const state = {
+            today: new Date('2025-09-30T10:10:00') // Set a fixed date for consistent demo. Use new Date() for real-time.
+        };
+
+        // --- MODAL & UI ELEMENTS ---
+        const addEmployeeModal = document.getElementById('addEmployeeModal');
+        const feedbackModal = document.getElementById('feedbackModal');
+        const emailModal = document.getElementById('emailModal');
+
+        // --- CORE LOGIC ---
+        const processEmployeeData = (employeeList) => {
+            let pendingActions = 0;
+            const processed = employeeList.map(emp => {
+                const hireDate = new Date(emp.hireDate + 'T00:00:00');
+                const tenure = Math.floor((state.today - hireDate) / (1000 * 60 * 60 * 24));
+                
+                let status = 'Probationary';
+                let category = '🔴 New Hires';
+                let categoryKey = 'newHires';
+
+                if (tenure >= 180) {
+                    status = 'Regular';
+                    category = '🟢 Regular';
+                    categoryKey = 'regular';
+                } else if (tenure >= 150) {
+                    category = '🟢 Established';
+                    categoryKey = 'established';
+                } else if (tenure >= 90) {
+                    category = '🟡 Adapting';
+                    categoryKey = 'adapting';
+                } else if (tenure >= 30) { // Changed from 31 to 30 based on prompt
+                    category = '🟠 Settling In';
+                    categoryKey = 'settlingIn';
+                }
+
+                // Action button logic
+                const actions = {};
+                const feedbackGiven = emp.feedbackGiven || {};
+
+                // 10-Day Feedback
+                if (tenure >= 10 && !feedbackGiven['10-day']) {
+                    actions['10-day'] = { label: '10-Day Feedback', due: true};
+                    pendingActions++;
+                }
+                // 30-Day Feedback
+                if (tenure >= 38 && !feedbackGiven['30-day']) {
+                    actions['30-day'] = { label: '30-Day Feedback', due: true};
+                    pendingActions++;
+                }
+                // 3rd Month Email
+                if (tenure >= 90 && !feedbackGiven['3rd-month']) {
+                    actions['3rd-month'] = { label: '3rd Month Email', due: true};
+                    pendingActions++;
+                }
+                // 5th Month Email
+                if (tenure >= 150 && !feedbackGiven['5th-month']) {
+                    actions['5th-month'] = { label: '5th Month Email', due: true};
+                    pendingActions++;
+                }
+                
+                return { ...emp, tenure, status, category, categoryKey, actions };
+            });
+            document.getElementById('pendingActions').textContent = pendingActions;
+            return processed;
+        };
+
+        // --- RENDERING ---
+        const renderDashboard = () => {
+            updateTime();
+            const processedEmployees = processEmployeeData(employees);
+
+            // Update summary cards
+            document.getElementById('totalEmployees').textContent = employees.length;
+            document.getElementById('probationaryEmployees').textContent = processedEmployees.filter(e => e.status === 'Probationary').length;
+            document.getElementById('regularEmployees').textContent = processedEmployees.filter(e => e.status === 'Regular').length;
+
+            const content = document.getElementById('dashboardContent');
+            content.innerHTML = '';
+
+            const categories = {
+                newHires: { title: '🔴 New Hires (0-30 days)', employees: [] },
+                settlingIn: { title: '🟠 Settling In (30-90 days)', employees: [] },
+                adapting: { title: '🟡 Adapting (90-150 days)', employees: [] },
+                established: { title: '🟢 Established (150-180 days)', employees: [] },
+                regular: { title: '🟢 Regular (180+ days)', employees: [] },
+            };
+
+            processedEmployees.forEach(emp => {
+                if (categories[emp.categoryKey]) {
+                    categories[emp.categoryKey].employees.push(emp);
+                }
+            });
+
+            for (const key in categories) {
+                const category = categories[key];
+                if (category.employees.length > 0) {
+                    const section = document.createElement('section');
+                    let employeeCards = '';
+
+                    category.employees.sort((a, b) => b.tenure - a.tenure).forEach(emp => {
+                        let actionButtons = '';
+                        for(const actionKey in emp.actions) {
+                            if(emp.actions[actionKey].due) {
+                                actionButtons += `<button data-employee-id="${emp.id}" data-action-type="${actionKey}" class="action-btn text-xs font-semibold py-1 px-3 rounded-full bg-red-100 text-red-700 hover:bg-red-200">${emp.actions[actionKey].label}</button>`;
+                            }
+                        }
+
+                        employeeCards += `
+                        <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="font-bold text-gray-900">${emp.name}</p>
+                                    <p class="text-sm text-gray-600">${emp.position}</p>
+                                    <p class="text-xs text-gray-500 mt-1">Manager: ${emp.manager}</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="font-bold text-lg text-blue-600">${emp.tenure}</p>
+                                    <p class="text-xs text-gray-500">days</p>
+                                </div>
+                            </div>
+                            <div class="mt-3 pt-3 border-t border-gray-100 flex flex-wrap gap-2 items-center">
+                                ${actionButtons || '<p class="text-xs text-green-600">All caught up!</p>'}
+                            </div>
+                        </div>`;
+                    });
+
+                    section.innerHTML = `
+                        <h2 class="text-xl font-bold mb-4">${category.title}</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            ${employeeCards}
+                        </div>`;
+                    content.appendChild(section);
+                }
+            }
+        };
+        
+        // --- EVENT HANDLERS ---
+        const setupEventListeners = () => {
+            // Modal controls
+            document.getElementById('addEmployeeBtn').addEventListener('click', () => addEmployeeModal.classList.remove('hidden'));
+            document.getElementById('cancelAddEmployee').addEventListener('click', () => addEmployeeModal.classList.add('hidden'));
+            document.getElementById('cancelFeedback').addEventListener('click', () => feedbackModal.classList.add('hidden'));
+            document.getElementById('cancelEmail').addEventListener('click', () => emailModal.classList.add('hidden'));
+
+            // Forms
+            document.getElementById('addEmployeeForm').addEventListener('submit', handleAddEmployee);
+            document.getElementById('feedbackForm').addEventListener('submit', handleFeedbackSubmit);
+            
+            // Dynamic buttons on cards
+            document.getElementById('dashboardContent').addEventListener('click', (e) => {
+                if (e.target.classList.contains('action-btn')) {
+                    const employeeId = e.target.dataset.employeeId;
+                    const type = e.target.dataset.actionType;
+                    handleActionButtonClick(employeeId, type);
+                }
+            });
+            
+            // Email modal buttons
+            document.getElementById('copyEmailBtn').addEventListener('click', handleCopyToClipboard);
+        };
+        
+        const handleAddEmployee = (e) => {
+            e.preventDefault();
+            const newEmployee = {
+                id: 'emp_' + Date.now(),
+                name: document.getElementById('name').value,
+                position: document.getElementById('position').value,
+                hireDate: document.getElementById('hireDate').value,
+                manager: document.getElementById('manager').value,
+                feedbackGiven: {},
+            };
+            employees.push(newEmployee);
+            saveData();
+            renderDashboard();
+            addEmployeeModal.classList.add('hidden');
+            e.target.reset();
+        };
+
+        const handleActionButtonClick = (employeeId, type) => {
+            const employee = employees.find(e => e.id === employeeId);
+            if (!employee) return;
+
+            if (type === '10-day' || type === '30-day') {
+                document.getElementById('feedbackEmployeeId').value = employeeId;
+                document.getElementById('feedbackType').value = type;
+                feedbackModal.classList.remove('hidden');
+            } else if (type === '3rd-month' || type === '5th-month') {
+                generateEmail(employee, type);
+            }
+        };
+
+        const handleFeedbackSubmit = (e) => {
+            e.preventDefault();
+            const employeeId = document.getElementById('feedbackEmployeeId').value;
+            const type = document.getElementById('feedbackType').value;
+            const notes = document.getElementById('feedbackNotes').value;
+            const employee = employees.find(e => e.id === employeeId);
+
+            if (employee) {
+                generateEmail(employee, type, notes);
+                feedbackModal.classList.add('hidden');
+                e.target.reset();
+            }
+        };
+
+        const handleCopyToClipboard = () => {
+            const subject = document.getElementById('emailSubject').textContent;
+            const body = document.getElementById('emailBody').textContent;
+            const fullText = `Subject: ${subject}\n\n${body}`;
+            
+            const textarea = document.createElement('textarea');
+            textarea.value = fullText;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            const btn = document.getElementById('copyEmailBtn');
+            const originalText = btn.textContent;
+            btn.textContent = 'Copied!';
+            setTimeout(() => { btn.textContent = originalText; }, 2000);
+        };
+
+
+        // --- EMAIL & AI LOGIC ---
+        const simulateAiEnhancement = (notes) => {
+            if (!notes || notes.trim() === '') {
+                return "The employee has shared positive initial feedback on their onboarding experience. They are settling in well and have not reported any immediate challenges.";
+            }
+            return `The employee shared that they are experiencing a highly supportive environment, noting that ${notes.toLowerCase().replace("milla is great, gives very clear instructions", "their manager's guidance is consistently clear and effective")}. They are finding the training materials valuable and report having no challenges at this time. Their overall sentiment is one of excitement, and they feel very welcomed in their new role.`;
+        };
+
+        const generateEmail = (employee, type, notes = '') => {
+            let subject = '';
+            let body = '';
+            const todayFormatted = state.today.toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' });
+
+            switch (type) {
+                case '10-day':
+                case '30-day':
+                    const enhancedFeedback = simulateAiEnhancement(notes);
+                    subject = `${type.replace('-', ' ')} Feedback for ${employee.name}`;
+                    body = `Hi ${employee.manager.split(' ')[0]},\n\nI hope you're having a good week!\n\nHere is some initial feedback from ${employee.name} on their onboarding/training experience with Softchoice.\n\n${enhancedFeedback}\n\nIt sounds like they've integrated seamlessly and is already a strong, happy contributor.\n\nWe'd love to hear your thoughts on ${employee.name} as well. Please share with us any highlights or areas for improvement you think might be helpful for him to be more successful in the role.\n\nBest,\n[Your Name]`;
+                    break;
+
+                case '3rd-month':
+                    subject = `It's ${employee.name}'s 3rd Month!`;
+                    body = `Hi ${employee.manager.split(' ')[0]},\n\nI hope you're having a great week! ${employee.name} has now reached their 3rd month with Softchoice.\nTo support their continued growth, we'd appreciate your feedback on their performance. Your insights are invaluable in assessing their progress and identifying areas for further development.\nKindly click on this Employee Evaluation link to access the form, and below are the details you need to fill it out. They need an overall rating of three (3) and above to pass the evaluation.\n\nB&P Manager - Marjorie Tan\nB&P Lead - Nicole Lopez\nCoverage Start Date: ${new Date(employee.hireDate).toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' })}\nCoverage End Date: ${todayFormatted}\n\nTo pass the evaluation, the employee needs an overall rating of three (3), with 5 being the highest. For better scoring, you may use our Competencies Guidelines to check the description of each competency.\n\nIf you have any questions or concerns, feel free to reach out. I truly appreciate your attention to this matter and look forward to hearing your feedback.\n\nBest`;
+                    break;
+                
+                case '5th-month':
+                    const regularizationDate = new Date(employee.hireDate);
+                    regularizationDate.setDate(regularizationDate.getDate() + 180);
+                    subject = `Performance Evaluation for ${employee.name}`;
+                    body = `Hi ${employee.manager.split(' ')[0]},\nI hope you are having a great day!\n\nNow that ${employee.name} is nearing the end of their probationary period on ${regularizationDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}, I would like to request your evaluation of their performance. Your feedback and insights on them are crucial in identifying if they're the right fit for your team.\nIf you are considering not continuing with their employment contract, please let us know within the next two days for proper processing and documentation.\n\nKindly click on this Employee Evaluation link to access the form, and below are the details you need to fill it out.\n\nCoverage from ${new Date(employee.hireDate).toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' })}\n\nCoverage to ${todayFormatted}\n\nB&P Manager POC - marjorie.tan@boothandpartners.com\nB&P Leader Reporting To - nicole.lopez@boothandpartners.com\n\nTo pass the evaluation, the employee needs an overall rating of three (3), with 5 being the highest. For better scoring, you may use our Competencies Guidelines to check the description of each competency.\n\nNote: Upon regularization, ${employee.name} will be credited with (2) prorated vacation leave this year and will be renewed every January. All regular employees are entitled to 12 vacation leaves per year.\n\nIf you have any questions or concerns, feel free to reach out. I truly appreciate your attention to this matter and look forward to hearing your feedback.\n\nThank you so much for your time.\n\nBest regards\nNikki`;
+                    break;
+            }
+
+            // Display the modal
+            document.getElementById('emailModalTitle').textContent = `Generated Email: ${type.replace('-', ' ')} Evaluation`;
+            document.getElementById('emailSubject').textContent = subject;
+            document.getElementById('emailBody').textContent = body;
+            const mailtoLink = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+            document.getElementById('sendEmailLink').href = mailtoLink;
+            emailModal.classList.remove('hidden');
+
+            // Mark action as complete
+            const empIndex = employees.findIndex(e => e.id === employee.id);
+            if(empIndex > -1) {
+                if(!employees[empIndex].feedbackGiven) employees[empIndex].feedbackGiven = {};
+                employees[empIndex].feedbackGiven[type] = true;
+                saveData();
+                renderDashboard();
+            }
+        };
+
+
+        // --- UTILITY & PERSISTENCE ---
+        const updateTime = () => {
+            const now = new Date();
+            document.getElementById('currentTime').textContent = `Last updated: ${now.toLocaleString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+        };
+
+        const saveData = () => {
+            localStorage.setItem('employeeDashboardData', JSON.stringify(employees));
+        };
+
+        const loadData = () => {
+            const savedData = localStorage.getItem('employeeDashboardData');
+            if (savedData) {
+                employees = JSON.parse(savedData);
+            } else {
+                // First time load: add unique IDs to initial data
+                employees = initialEmployeeData.map((emp, index) => ({...emp, id: `emp_${index}_${Date.now()}`, feedbackGiven: {}}));
+            }
+        };
+
+        // --- INITIALIZATION ---
+        const init = () => {
+            loadData();
+            setupEventListeners();
+            renderDashboard();
+            setInterval(() => {
+                state.today = new Date(); // Update 'today' for real-time calculation
+                renderDashboard();
+            }, 60000); // Auto-refresh every minute
+        };
+
+        init();
+    });
+    </script>
+</body>
+</html>
